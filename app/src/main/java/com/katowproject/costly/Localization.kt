@@ -423,6 +423,8 @@ class AppStrings(private val context: Context) {
     val gallery: String get() = s(R.string.gallery)
     val file: String get() = s(R.string.file)
     val selectedAttachment: String get() = s(R.string.selected_attachment)
+    val previewAttachment: String get() = s(R.string.preview_attachment)
+    fun attachmentPage(current: Int, total: Int): String = s(R.string.attachment_page, current, total)
     val open: String get() = s(R.string.open)
     val removeAttachmentDesc: String get() = s(R.string.remove_attachment_desc)
     val attachmentLimitHelp: String get() = s(R.string.attachment_limit_help)

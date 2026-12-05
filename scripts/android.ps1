@@ -184,6 +184,8 @@ try {
         $env:ANDROID_USER_HOME = Join-Path $env:USERPROFILE '.android'
     }
     $sdkPath = Find-AndroidSdk
+    $env:ANDROID_HOME = $sdkPath
+    $env:ANDROID_SDK_ROOT = $sdkPath
     $adbPath = Join-Path $sdkPath 'platform-tools\adb.exe'
     $emulatorPath = Join-Path $sdkPath 'emulator\emulator.exe'
     Write-Host "Android SDK: $sdkPath"

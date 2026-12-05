@@ -1,6 +1,5 @@
 package com.katowproject.costly
 
-import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,6 +39,7 @@ fun EntryEditor(vm: FinanceViewModel, entry: Entry?, onClose: () -> Unit, modifi
     var attachment by rememberSaveable(entry?.id) { mutableStateOf(entry?.attachment.orEmpty()) }
     var cameraUri by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var previewAttachment by remember { mutableStateOf(false) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) attachment = uri.toString() }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) attachment = cameraUri }
     val category = data.categories.firstOrNull { it.id == categoryId && it.type == type }
@@ -81,14 +81,16 @@ fun EntryEditor(vm: FinanceViewModel, entry: Entry?, onClose: () -> Unit, modifi
                 }
                 if (attachment.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
                     Glyph("file", Modifier.size(16.dp), Purple); Spacer(Modifier.width(6.dp)); Text(strings.selectedAttachment, Modifier.weight(1f), fontSize = 12.sp, color = Purple)
-                    if (attachment.startsWith("/")) TextButton({
-                        runCatching {
-                            val file = File(attachment)
-                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-                            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: "application/octet-stream"
-                            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                        }.onFailure { vm.message = strings.noAppToOpenAttachment }
-                    }) { Text(strings.open, fontSize = 11.sp) }
+                    val mime = attachmentMimeType(context, attachment)
+                    val canPreview = mime.startsWith("image/") || mime == "application/pdf"
+                    TextButton({
+                        if (canPreview) {
+                            previewAttachment = true
+                        } else {
+                            runCatching { openAttachmentExternally(context, attachment) }
+                                .onFailure { vm.message = strings.noAppToOpenAttachment }
+                        }
+                    }) { Text(if (canPreview) strings.previewAttachment else strings.open, fontSize = 11.sp) }
                     IconButton({ attachment = "" }, Modifier.size(30.dp)) { Glyph("close", Modifier.size(16.dp), Muted, strings.removeAttachmentDesc) }
                 }
                 Text(strings.attachmentLimitHelp, fontSize = 10.sp, color = Muted)
@@ -128,6 +130,9 @@ fun EntryEditor(vm: FinanceViewModel, entry: Entry?, onClose: () -> Unit, modifi
                 }
             }
         }
+    }
+    if (previewAttachment && attachment.isNotBlank()) {
+        AttachmentPreviewDialog(attachment) { previewAttachment = false }
     }
     if (confirmDelete && entry != null) ConfirmDelete(strings.confirmDeleteTransaction(currency.format(entry.amount, strings.language)), { confirmDelete = false }) {
         confirmDelete = false; vm.action(strings.transactionDeletedSuccess, onSuccess = onClose) { vm.store.delete("transactions", entry.id) }
